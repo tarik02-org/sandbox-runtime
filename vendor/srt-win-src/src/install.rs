@@ -644,7 +644,7 @@ mod tests {
     use super::*;
     use crate::wfp::DEFAULT_SUBLAYER_GUID;
 
-    const A: &str = "2c5d0ad6-5f3b-4d4e-9b8f-1a3e7c9d0b21";
+    const A: &str = "b4596dc0-b0a8-4e44-9360-a5244f1b8150";
     const B: &str = "7d3c1a52-6e0b-4f8a-b1d4-2a9c5e7f3b60";
 
     fn modes(v: &[&str]) -> Vec<(String, String)> {

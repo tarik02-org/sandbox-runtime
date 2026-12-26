@@ -1770,7 +1770,7 @@ mod tests {
 
     const GROUP: &str = "S-1-5-21-1-2-3-1002";
     const REAL: &str = "S-1-5-21-1-2-3-1000";
-    const CAP: &str = "S-1-0-1936880739-1-2-3-4";
+    const CAP: &str = "S-1-0-1819240052-1-2-3-4";
     const T: PersistentTrustees<'static> = PersistentTrustees {
         group_sid: Some(GROUP),
         real_user_sid: REAL,
@@ -1857,7 +1857,7 @@ mod tests {
         dacl.push(other(SID_SYSTEM, Mask::FILE_ALL.bits()));
         dacl.push(inherited(GROUP, Mask::MODIFY_NO_FDC.bits()));
         dacl.push(inherited(
-            "S-1-0-1936880739-9-9-9-9",
+            "S-1-0-1819240052-9-9-9-9",
             Mask::MODIFY_NO_FDC.bits(),
         ));
         assert_eq!(persistent_on_disk(&dacl, &T, true), comparable(&want, true));
@@ -1880,7 +1880,7 @@ mod tests {
         d[0].deny = true;
         assert!(differs(&d));
         let mut d = want.clone();
-        d[1].sid = "S-1-0-1936880739-9-9-9-9".to_owned();
+        d[1].sid = "S-1-0-1819240052-9-9-9-9".to_owned();
         assert!(differs(&d));
         let mut d = want.clone();
         d.insert(0, other(GROUP, Mask::FILE_DELETE_CHILD.bits()));
@@ -1922,7 +1922,7 @@ mod tests {
             "S-1-5-32-545",
             "S-1-5-21-1-2-3-1000",
             CAP,
-            "S-1-0-1936880739-4294967295-0-1-2",
+            "S-1-0-1819240052-4294967295-0-1-2",
         ] {
             let b = crate::sid::sid_bytes(sid).unwrap();
             assert_eq!(sid_string_from_bytes(&b).as_deref(), Some(sid));

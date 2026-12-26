@@ -1,10 +1,10 @@
 <#
   Additive-DENY-ACE lifecycle smoke (the A-row equivalents from
   the deleted smoke-acl.ps1, re-expressed for the separate-user
-  model: trustee = `srt-sandbox`'s SID, mechanism = additive
+  model: trustee = `loft-sandbox`'s SID, mechanism = additive
   explicit DENY ACE, refcount = `ace_holders` table).
 
-  Self-contained: provisions the `srt-sandbox` account + WFP
+  Self-contained: provisions the `loft-sandbox` account + WFP
   filters under a fixed test-only sublayer GUID (distinct from
   smoke.ps1 / smoke-exec.ps1) and grants a scratch tree to the
   sandbox user so the child can read test files at all.
@@ -51,7 +51,7 @@ try { Start-Service seclogon -ea Stop } catch {
 
 Run @('install','--sublayer-guid',$Sublayer,'--proxy-port-range',$PortRange)
 $us = J @('user','status')
-if (-not $us.user.exists) { throw 'srt-sandbox not provisioned' }
+if (-not $us.user.exists) { throw 'loft-sandbox not provisioned' }
 $sbSid = $us.marker_user_sid
 if (-not $sbSid) { throw 'setup marker missing user_sid' }
 Write-Host "smoke-aces: sandbox user sid=$sbSid"

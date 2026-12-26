@@ -337,7 +337,7 @@ const STDIN_CLIENT_FLAGS: FILE_FLAGS_AND_ATTRIBUTES =
 /// others out); it only has to be unique and hard to squat.
 fn stdin_pipe_name(pid: u32, rand: &[u8; 16]) -> String {
     let hex: String = rand.iter().map(|b| format!("{b:02x}")).collect();
-    format!(r"\\.\pipe\srt-win-stdin-{pid}-{hex}")
+    format!(r"\\.\pipe\loft-sandbox-stdin-{pid}-{hex}")
 }
 
 /// The runner's stdin pipe, with the runner holding the CLIENT end: the broker
@@ -887,7 +887,7 @@ mod tests {
         let n = stdin_pipe_name(1234, &[0xab; 16]);
         assert_eq!(
             n,
-            r"\\.\pipe\srt-win-stdin-1234-abababababababababababababababab"
+            r"\\.\pipe\loft-sandbox-stdin-1234-abababababababababababababababab"
         );
         let mut r = [0u8; 16];
         r[15] = 0x0f;

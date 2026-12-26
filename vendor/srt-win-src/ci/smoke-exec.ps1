@@ -1,7 +1,7 @@
 <#
   Smoke test for `srt-win exec` (the two-hop sandbox-user launch).
 
-  Self-contained: provisions the `srt-sandbox` account + WFP filters
+  Self-contained: provisions the `loft-sandbox` account + WFP filters
   under a fixed test-only sublayer GUID via `srt-win install`, then
   exercises exec end-to-end. The fixed GUID lets the workflow's
   `if: always()` cleanup step uninstall any leaked filters even if
@@ -81,7 +81,7 @@ Run @('install',
       '--sublayer-guid',$Sublayer,
       '--proxy-port-range',$PortRange)
 $us = J @('user','status')
-if (-not $us.user.exists) { throw 'R: srt-sandbox not provisioned' }
+if (-not $us.user.exists) { throw 'R: loft-sandbox not provisioned' }
 $sbSid = $us.marker_user_sid
 if (-not $sbSid) { throw 'R: setup marker missing user_sid' }
 Write-Host "R: sandbox user provisioned (sid=$sbSid)"
@@ -244,7 +244,7 @@ $row = $r.out | ConvertFrom-Csv -Header Name,SID
 if ($row.SID -ne $sbSid) {
   throw "R1: child user SID $($row.SID), expected $sbSid. raw: $($r.raw)"
 }
-Write-Host "R1 ok: two-hop child runs as srt-sandbox (sid=$($row.SID))"
+Write-Host "R1 ok: two-hop child runs as loft-sandbox (sid=$($row.SID))"
 
 # ── R2: stdio piped broker ← runner ← child ─────────────────────
 $r = RExec @('--', $cmd, '/c', 'echo R2-STDOUT-MARK & echo R2-STDERR-MARK 1>&2')
@@ -268,8 +268,8 @@ Write-Host 'R3 ok: child exit code propagates through runner'
 # env (USERPROFILE/TEMP under C:\Users\srt-sandbox). The broker's
 # PATH is overlaid via the spec so tools resolve. Probe both.
 $r = RExec @('--', $cmd, '/c', 'echo UP=%USERPROFILE%& echo PATH=%PATH%')
-if ($r.out -notmatch '(?i)UP=.*srt-sandbox') {
-  throw "R4: USERPROFILE not isolated to srt-sandbox. out: $($r.out)"
+if ($r.out -notmatch '(?i)UP=.*loft-sandbox') {
+  throw "R4: USERPROFILE not isolated to loft-sandbox. out: $($r.out)"
 }
 if ($r.out -notmatch '(?i)PATH=.*System32') {
   throw "R4: PATH overlay missing System32. out: $($r.out)"
@@ -387,7 +387,7 @@ if ($r.exit -eq 0) {
   throw "R5: outbound curl succeeded under sandbox " +
         "(block-user not in effect?). out: $($r.out)"
 }
-Write-Host "R5 ok: outbound blocked for srt-sandbox (curl exit=$($r.exit))"
+Write-Host "R5 ok: outbound blocked for loft-sandbox (curl exit=$($r.exit))"
 
 # ── R5b: in-range loopback permitted ─────────────────────────────
 $inRangeR = Bind-Listener ($PortHi..($PortLo+5))
@@ -401,11 +401,11 @@ try {
   $r = RExec @('--', $pwsh, '-NoProfile', '-Command',
     "try { `$c = New-Object Net.Sockets.TcpClient; `$c.Connect('127.0.0.1', $portInR); Write-Output CONNECTED } " +
     "catch { Write-Output blocked }")
-  Write-Host "R5b: first powershell.exe as srt-sandbox took $([int]$sw.Elapsed.TotalSeconds)s"
+  Write-Host "R5b: first powershell.exe as loft-sandbox took $([int]$sw.Elapsed.TotalSeconds)s"
   if ($r.out -notmatch 'CONNECTED') {
     throw "R5b: loopback to in-range port $portInR did not succeed. raw: $($r.raw)"
   }
-  Write-Host "R5b ok: in-range loopback permitted for srt-sandbox (port=$portInR)"
+  Write-Host "R5b ok: in-range loopback permitted for loft-sandbox (port=$portInR)"
 } finally {
   $inRangeR.Stop()
 }
@@ -772,7 +772,7 @@ Write-Host 'R5f ok: network/batch/service logons refused (1385), interactive gra
 # DPAPI means readable = decryptable, and a child that learned its
 # own password could CreateProcessWithLogonW itself a fresh logon
 # session outside the job/desktop confinement.
-$r = RExec @('--', $cmd, '/c', 'reg query HKLM\SOFTWARE\sandbox-runtime\Cred /v Blob')
+$r = RExec @('--', $cmd, '/c', 'reg query HKLM\SOFTWARE\loft-sandbox\Cred /v Blob')
 if ($r.exit -eq 0) {
   throw "R6: child READ the Cred registry key (DENY not in effect?). raw: $($r.raw)"
 }
@@ -1219,11 +1219,11 @@ try {
         '--sandbox-user-sid',$sbSid)
   $post = (Get-Acl $gRoot).Sddl
   if ($post -match [regex]::Escape($sbSid)) {
-    throw "G6: srt-sandbox ACE still present on root after revoke: $post"
+    throw "G6: loft-sandbox ACE still present on root after revoke: $post"
   }
   $postSub = (Get-Acl $subDeny).Sddl
   if ($postSub -match [regex]::Escape($sbSid)) {
-    throw "G6: srt-sandbox ACE still on dir after restore: $postSub"
+    throw "G6: loft-sandbox ACE still on dir after restore: $postSub"
   }
   $r = RExec @('--', $cmd, '/c', "type `"$sibling`"")
   if ($r.exit -eq 0) {
@@ -1245,7 +1245,7 @@ try {
 $LbLo = 41000
 # The one loopback port that stays blocked with loopback open (wfp.rs).
 $LbProbePort = 1
-$regBase = 'HKLM:\SOFTWARE\sandbox-runtime'
+$regBase = 'HKLM:\SOFTWARE\loft-sandbox'
 $st0 = J @('wfp','status','--sublayer-guid',$Sublayer)
 
 # The install record's loopback mode for a sublayer (`open`, `closed`),
@@ -1668,7 +1668,7 @@ function Stop-Seclogon {
     if (-not $swept -and ([DateTime]::UtcNow - $start).TotalSeconds -ge 5) {
       $swept = $true
       $left = @(Get-Process -IncludeUserName -ErrorAction SilentlyContinue |
-                Where-Object { $_.UserName -like '*\srt-sandbox' })
+                Where-Object { $_.UserName -like '*\loft-sandbox' })
       Write-Host "S: seclogon not stoppable after 5s; processes owned by the sandbox account: $(
         if ($left) { ($left | ForEach-Object { "$($_.ProcessName)#$($_.Id)" }) -join ', ' } else { '(none)' })"
       foreach ($p in $left) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }

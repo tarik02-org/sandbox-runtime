@@ -1,7 +1,7 @@
 <#
   srt-win install/uninstall lifecycle smoke test.
 
-  Exercises `srt-win install` (provisions the `srt-sandbox` user +
+  Exercises `srt-win install` (provisions the `loft-sandbox` user +
   user-SID-keyed WFP filter set) and `srt-win uninstall` against a
   built srt-win.exe. Throws on any assertion failure. Requires
   elevation (NetUserAdd / Fwpm* both need admin).
@@ -14,7 +14,7 @@
 
   All WFP operations target $InstallSublayer (a fixed test GUID), NOT
   the production default sublayer — safe to run on a dev machine
-  that has real sandbox-runtime filters installed.
+  that has real loft-sandbox filters installed.
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -84,9 +84,9 @@ if (-not $us.user.exists)            { throw "install: sandbox user not provisio
 if (-not $us.user.sid -or -not $us.user.sid.StartsWith('S-1-5-21-')) {
   throw "install: sandbox user SID missing or malformed: '$($us.user.sid)'"
 }
-if (-not $us.user.group_exists)      { throw "install: sandbox-runtime-users group missing" }
+if (-not $us.user.group_exists)      { throw "install: loft-sandbox-users group missing" }
 if (-not $us.user.in_builtin_users)  { throw "install: sandbox user not in BUILTIN\Users" }
-if (-not $us.user.in_sandbox_group)  { throw "install: sandbox user not in sandbox-runtime-users" }
+if (-not $us.user.in_sandbox_group)  { throw "install: sandbox user not in loft-sandbox-users" }
 if (-not $us.user.hidden_from_logon) { throw "install: sandbox user not hidden from Winlogon" }
 if (-not $us.cred_present)           { throw "install: credential not present (HKLM Cred\Blob)" }
 # Keep in sync with SETUP_VERSION (vendor/srt-win-src/src/install.rs).
@@ -114,14 +114,14 @@ if ($pw -match '["\s\\`&|<>^]') {
 # key material lives under this dir and must be unreadable from
 # inside the sandbox. (Credential + marker live in
 # HKLM\SOFTWARE\sandbox-runtime now, asserted below.)
-$stateDir = Join-Path $env:ProgramData 'sandbox-runtime'
+$stateDir = Join-Path $env:ProgramData 'loft-sandbox'
 $acl = Get-Acl $stateDir
 $deny = $acl.Access | Where-Object {
   $_.AccessControlType -eq 'Deny' -and
-  $_.IdentityReference.Value -match 'sandbox-runtime-users$'
+  $_.IdentityReference.Value -match 'loft-sandbox-users$'
 }
 if (-not $deny) {
-  throw "install: state-dir DACL has no DENY for sandbox-runtime-users; got:`n$($acl.Access | Out-String)"
+  throw "install: state-dir DACL has no DENY for loft-sandbox-users; got:`n$($acl.Access | Out-String)"
 }
 # Logon-type denials: the sandbox group must carry the four LSA
 # deny rights (everything except interactive, which the
@@ -139,12 +139,12 @@ $rights = Get-Content $seceditOut -Raw
 foreach ($r in @('SeDenyNetworkLogonRight','SeDenyBatchLogonRight','SeDenyServiceLogonRight','SeDenyRemoteInteractiveLogonRight')) {
   $line = ($rights -split "`n" | Where-Object { $_ -match "^$r" })
   # secedit exports resolvable trustees by NAME, unresolvable as *SID.
-  if (-not $line -or ($line -notmatch 'sandbox-runtime-users' -and $line -notmatch [regex]::Escape($grpSid))) {
+  if (-not $line -or ($line -notmatch 'loft-sandbox-users' -and $line -notmatch [regex]::Escape($grpSid))) {
     throw "install: $r does not include the sandbox group ($grpSid); got: $line"
   }
 }
 $interactive = ($rights -split "`n" | Where-Object { $_ -match '^SeDenyInteractiveLogonRight' })
-if ($interactive -match 'sandbox-runtime-users' -or $interactive -match [regex]::Escape($grpSid)) {
+if ($interactive -match 'loft-sandbox-users' -or $interactive -match [regex]::Escape($grpSid)) {
   throw "install: SeDenyInteractiveLogonRight includes the sandbox group - the launch path would be broken"
 }
 Remove-Item $seceditOut -ea SilentlyContinue
@@ -153,17 +153,17 @@ Write-Host 'install ok: logon-type denials stamped on the sandbox group (interac
 # Registry store: base key present with marker + identity; Cred
 # subkey deny for the sandbox group and no BU write; Ca subkey BU
 # KEY_SET_VALUE (unelevated trust-ca) but sandbox-group DENY.
-$reg = Get-ItemProperty 'HKLM:\SOFTWARE\sandbox-runtime' -ea Stop
+$reg = Get-ItemProperty 'HKLM:\SOFTWARE\loft-sandbox' -ea Stop
 if (-not $reg.MarkerVersion) { throw 'install: MarkerVersion missing from HKLM store' }
-$credAcl = Get-Acl 'HKLM:\SOFTWARE\sandbox-runtime\Cred'
-if (-not ($credAcl.Access | Where-Object { $_.AccessControlType -eq 'Deny' -and $_.IdentityReference.Value -match 'sandbox-runtime-users$' })) {
+$credAcl = Get-Acl 'HKLM:\SOFTWARE\loft-sandbox\Cred'
+if (-not ($credAcl.Access | Where-Object { $_.AccessControlType -eq 'Deny' -and $_.IdentityReference.Value -match 'loft-sandbox-users$' })) {
   throw "install: Cred key has no sandbox-group DENY:`n$($credAcl.Access | Out-String)"
 }
 if ($credAcl.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -match '\\Users$' -and ($_.RegistryRights -band [System.Security.AccessControl.RegistryRights]::SetValue) }) {
   throw "install: Cred key is writable by BUILTIN\Users:`n$($credAcl.Access | Out-String)"
 }
-$caAcl = Get-Acl 'HKLM:\SOFTWARE\sandbox-runtime\Ca'
-if (-not ($caAcl.Access | Where-Object { $_.AccessControlType -eq 'Deny' -and $_.IdentityReference.Value -match 'sandbox-runtime-users$' })) {
+$caAcl = Get-Acl 'HKLM:\SOFTWARE\loft-sandbox\Ca'
+if (-not ($caAcl.Access | Where-Object { $_.AccessControlType -eq 'Deny' -and $_.IdentityReference.Value -match 'loft-sandbox-users$' })) {
   throw "install: Ca key has no sandbox-group DENY:`n$($caAcl.Access | Out-String)"
 }
 if (-not ($caAcl.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -match '\\Users$' -and ($_.RegistryRights -band [System.Security.AccessControl.RegistryRights]::SetValue) })) {
@@ -172,7 +172,7 @@ if (-not ($caAcl.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and $
 
 # ── M1: a marker of another setup version → plain install upgrades ─
 foreach ($stale in @(($SetupVersion - 1), 99)) {
-  Set-ItemProperty 'HKLM:\SOFTWARE\sandbox-runtime' -Name MarkerVersion -Value $stale
+  Set-ItemProperty 'HKLM:\SOFTWARE\loft-sandbox' -Name MarkerVersion -Value $stale
   $m1b = & $Exe user read-cred 2>&1 | Out-String
   if ($LASTEXITCODE -eq 0) { throw "M1b: read-cred succeeded on marker v$stale. out: $m1b" }
   if ($m1b -notmatch '(?i)marker version mismatch.*re-run') {
@@ -191,7 +191,7 @@ foreach ($stale in @(($SetupVersion - 1), 99)) {
     if ($LASTEXITCODE -eq 0 -or $m1n -notmatch "newer than this build's") {
       throw "M1n: plain install on a newer marker v${stale}: exit=$LASTEXITCODE out: $m1n"
     }
-    $mvn = (Get-ItemProperty 'HKLM:\SOFTWARE\sandbox-runtime').MarkerVersion
+    $mvn = (Get-ItemProperty 'HKLM:\SOFTWARE\loft-sandbox').MarkerVersion
     if ($mvn -ne $stale) { throw "M1n: refused install changed the marker (v$stale -> v$mvn)" }
     Write-Host "M1n ok: plain install refuses a newer marker v$stale"
     $m1out = & $Exe @(@('install', '--force') + $isl + $pr) 2>&1 | Out-String
@@ -206,7 +206,7 @@ foreach ($stale in @(($SetupVersion - 1), 99)) {
       throw "M1: install did not report the upgrade from v$stale. out: $m1out"
     }
   }
-  $mv = (Get-ItemProperty 'HKLM:\SOFTWARE\sandbox-runtime').MarkerVersion
+  $mv = (Get-ItemProperty 'HKLM:\SOFTWARE\loft-sandbox').MarkerVersion
   if ($mv -ne $SetupVersion) { throw "M1: marker not rewritten (v$stale -> v$mv, expected v$SetupVersion)" }
   & $Exe user read-cred 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "M1: read-cred fails after the upgrade from v$stale" }

@@ -79,9 +79,9 @@ Get-ChildItem "$env:SystemDrive\" -Directory -Filter 'srt-pr-smoke-*' | ForEach-
   Remove-Item $_.FullName -Recurse -Force
 }
 # The record of kept write grants, if `acl forget --all` above could not clear it.
-Remove-Item 'HKCU:\Software\sandbox-runtime\PersistentGrants' -Recurse -Force
-Remove-LocalUser -Name srt-sandbox -ea SilentlyContinue
-Remove-LocalGroup -Name sandbox-runtime-users -ea SilentlyContinue
+Remove-Item 'HKCU:\Software\loft-sandbox\PersistentGrants' -Recurse -Force
+Remove-LocalUser -Name loft-sandbox -ea SilentlyContinue
+Remove-LocalGroup -Name loft-sandbox-users -ea SilentlyContinue
 Remove-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList' `
-  -Name srt-sandbox -ea SilentlyContinue
+  -Name loft-sandbox -ea SilentlyContinue
 exit 0

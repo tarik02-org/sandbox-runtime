@@ -269,7 +269,7 @@ pub fn grant_sandbox_on_winsta(sb_sid: &str) -> Result<()> {
         },
         |psd| unsafe { SetUserObjectSecurity(h, &si, psd).context("SetUserObjectSecurity(DACL)") },
     )
-    .context("grant srt-sandbox on WinSta0")
+    .context("grant loft-sandbox on WinSta0")
 }
 
 /// Add `(A;;0xF;;;<sb_sid>)` to `\Sessions\<broker-TS>\
@@ -314,7 +314,7 @@ pub fn grant_sandbox_on_session_bno(sb_sid: &str) -> Result<()> {
                 .context("NtSetSecurityObject(DACL)")
         },
     )
-    .context("grant srt-sandbox on session BaseNamedObjects")
+    .context("grant loft-sandbox on session BaseNamedObjects")
 }
 
 /// `NtOpenDirectoryObject(\Sessions\<broker-TS>\BaseNamedObjects,

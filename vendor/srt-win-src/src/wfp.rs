@@ -82,8 +82,8 @@ use windows::core::{GUID, PCWSTR, PWSTR};
 /// Default sublayer GUID. Stable so uninstall can find filters from a
 /// previous install. Overridable via `--sublayer-guid` so an
 /// enterprise that provisions WFP via its own tooling can point us at
-/// theirs. {2c5d0ad6-5f3b-4d4e-9b8f-1a3e7c9d0b21}
-pub const DEFAULT_SUBLAYER_GUID: GUID = GUID::from_u128(0x2c5d0ad6_5f3b_4d4e_9b8f_1a3e7c9d0b21);
+/// theirs. {b4596dc0-b0a8-4e44-9360-a5244f1b8150}
+pub const DEFAULT_SUBLAYER_GUID: GUID = GUID::from_u128(0xb4596dc0_b0a8_4e44_9360_a5244f1b8150);
 
 /// Default loopback port range for the PERMIT filter. The JS mux
 /// proxy (front-end + http backend) binds inside this range on
@@ -343,7 +343,7 @@ pub struct FilterTag {
 impl FilterTag {
     fn user(kind: &str, sid: &str, range: Option<(u16, u16)>) -> Self {
         Self {
-            tool: "srt-win".into(),
+            tool: "loft-sandbox".into(),
             kind: kind.into(),
             port_range: range.map(|(l, h)| [l, h]),
             user_sid: Some(sid.into()),
@@ -498,7 +498,7 @@ fn for_each_tagged_filter(
                     )
                 };
                 if let Ok(tag) = serde_json::from_slice::<FilterTag>(bytes)
-                    && tag.tool == "srt-win"
+                    && tag.tool == "loft-sandbox"
                 {
                     // `tag` is owned (parsed from bytes); the
                     // `flt`/`bytes` borrows are released before
@@ -557,7 +557,7 @@ fn add_filter(
     tag_bytes: &mut [u8],
 ) -> Result<()> {
     let mut name_w = wstr(name);
-    let mut desc_w = wstr("sandbox-runtime WFP filter");
+    let mut desc_w = wstr("loft-sandbox WFP filter");
     let mut weight_slot = weight;
     let mut filter = FWPM_FILTER0::default();
     // filterKey left zeroed → WFP assigns a fresh GUID. We identify
@@ -636,8 +636,8 @@ pub fn install_filters(
     with_wfp_txn(|engine| {
         // Sublayer (idempotent). Display name identifies the owning
         // tool, not the user.
-        let mut sl_name = wstr("srt-win");
-        let mut sl_desc = wstr("sandbox-runtime WFP sublayer (sandbox-user fence)");
+        let mut sl_name = wstr("loft-sandbox");
+        let mut sl_desc = wstr("loft-sandbox WFP sublayer (sandbox-user fence)");
         let sl = FWPM_SUBLAYER0 {
             subLayerKey: *sublayer,
             displayData: FWPM_DISPLAY_DATA0 {
@@ -680,7 +680,7 @@ pub fn install_filters(
         ] {
             let v4 = label == "v4";
             for spec in &specs {
-                let name = format!("srt-win-{label}-{}", spec.kind);
+                let name = format!("loft-sandbox-{label}-{}", spec.kind);
                 let mut tag =
                     FilterTag::user(spec.kind, sandbox_user_sid, spec.port_range()).to_blob_bytes();
                 match spec.shape {
@@ -1175,7 +1175,7 @@ mod tests {
         // A pre-port-range / pre-user-sid tag (the legacy
         // discriminator-group shape) must still parse so
         // uninstall/install can clean it up.
-        let legacy = br#"{"tool":"srt-win","kind":"permit-loopback"}"#;
+        let legacy = br#"{"tool":"loft-sandbox","kind":"permit-loopback"}"#;
         let t: FilterTag = serde_json::from_slice(legacy).unwrap();
         assert_eq!(t.kind, "permit-loopback");
         assert_eq!(t.port_range, None);
@@ -1211,8 +1211,8 @@ mod tests {
 
     #[test]
     fn parse_guid_accepts_both_forms() {
-        let g1 = parse_guid("2c5d0ad6-5f3b-4d4e-9b8f-1a3e7c9d0b21").unwrap();
-        let g2 = parse_guid("{2c5d0ad6-5f3b-4d4e-9b8f-1a3e7c9d0b21}").unwrap();
+        let g1 = parse_guid("b4596dc0-b0a8-4e44-9360-a5244f1b8150").unwrap();
+        let g2 = parse_guid("{b4596dc0-b0a8-4e44-9360-a5244f1b8150}").unwrap();
         assert_eq!(g1, g2);
         assert_eq!(g1, DEFAULT_SUBLAYER_GUID);
     }

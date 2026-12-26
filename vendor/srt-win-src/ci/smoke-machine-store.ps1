@@ -1,8 +1,8 @@
 <#
-  Machine-wide state store lifecycle smoke (`%ProgramData%\sandbox-runtime`).
+  Machine-wide state store lifecycle smoke (`%ProgramData%\loft-sandbox`).
 
   Asserts the elevated install provisions the shared state — the
-  registry store (HKLM\SOFTWARE\sandbox-runtime: identity/marker;
+  registry store (HKLM\SOFTWARE\loft-sandbox: identity/marker;
   Cred subkey Users-read-only + sandbox DENY; Ca subkey
   user-recordable + sandbox DENY) and the ca\-hosting directory
   (owned by Administrators, sandbox-group DENY, Users modify) —
@@ -46,8 +46,8 @@ function RunCapture { param([string[]] $argv)
 }
 
 $cmd      = Join-Path $env:SystemRoot 'System32\cmd.exe'
-$stateDir = Join-Path $env:ProgramData 'sandbox-runtime'
-$regBase  = 'HKLM:\SOFTWARE\sandbox-runtime'
+$stateDir = Join-Path $env:ProgramData 'loft-sandbox'
+$regBase  = 'HKLM:\SOFTWARE\loft-sandbox'
 function CredRecorded { [bool](Get-ItemProperty "$regBase\Cred" -Name Blob -ea SilentlyContinue) }
 $env:SANDBOX_RUNTIME_WIN_DEBUG = '1'
 Write-Host "smoke-machine-store: sublayer=$Sublayer  exe=$Exe"
@@ -69,10 +69,10 @@ try {
   }
   $deny = $acl.Access | Where-Object {
     $_.AccessControlType -eq 'Deny' -and
-    $_.IdentityReference.Value -match 'sandbox-runtime-users$'
+    $_.IdentityReference.Value -match 'loft-sandbox-users$'
   }
   if (-not $deny) {
-    throw "MS1: state-dir DACL has no DENY for sandbox-runtime-users; got:`n$($acl.Access | Out-String)"
+    throw "MS1: state-dir DACL has no DENY for loft-sandbox-users; got:`n$($acl.Access | Out-String)"
   }
   $usersModify = $acl.Access | Where-Object {
     $_.AccessControlType -eq 'Allow' -and
@@ -86,10 +86,10 @@ try {
   $cacl = Get-Acl "$regBase\Cred"
   $credDeny = $cacl.Access | Where-Object {
     $_.AccessControlType -eq 'Deny' -and
-    $_.IdentityReference.Value -match 'sandbox-runtime-users$'
+    $_.IdentityReference.Value -match 'loft-sandbox-users$'
   }
   if (-not $credDeny) {
-    throw "MS1: Cred key has no DENY for sandbox-runtime-users; got:`n$($cacl.Access | Out-String)"
+    throw "MS1: Cred key has no DENY for loft-sandbox-users; got:`n$($cacl.Access | Out-String)"
   }
   $credUsersWrite = $cacl.Access | Where-Object {
     $_.AccessControlType -eq 'Allow' -and
@@ -102,9 +102,9 @@ try {
   Write-Host 'MS1 ok: store provisioned (dir owner+deny+Users modify; Cred key read-only + denied)'
 
   # ── MS2: sandboxed child denied on the Cred key and store dir ────
-  $r = RunCapture @('exec', '--quiet', '--', $cmd, '/c', 'reg query HKLM\SOFTWARE\sandbox-runtime\Cred /v Blob')
+  $r = RunCapture @('exec', '--quiet', '--', $cmd, '/c', 'reg query HKLM\SOFTWARE\loft-sandbox\Cred /v Blob')
   if ($r.exit -eq 0) { throw "MS2: child READ Cred\Blob. raw: $($r.raw)" }
-  $r = RunCapture @('exec', '--quiet', '--', $cmd, '/c', 'reg add HKLM\SOFTWARE\sandbox-runtime /v rtEsc /d x /f')
+  $r = RunCapture @('exec', '--quiet', '--', $cmd, '/c', 'reg add HKLM\SOFTWARE\loft-sandbox /v rtEsc /d x /f')
   if ($r.exit -eq 0) { throw 'MS2: child WROTE the HKLM store' }
   $r = RunCapture @('exec', '--quiet', '--', $cmd, '/c', "dir `"$stateDir`"")
   if ($r.exit -eq 0) { throw "MS2: child LISTED the store dir. raw: $($r.raw)" }
@@ -263,7 +263,7 @@ try {
     # sets .NET's managed writable flag; the explicit rights arg
     # still governs the actual open.
     $caProbe = 'try { ' +
-      '$k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(''SOFTWARE\sandbox-runtime\Ca'', ' +
+      '$k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(''SOFTWARE\loft-sandbox\Ca'', ' +
       '[Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, ' +
       '[System.Security.AccessControl.RegistryRights]::SetValue); ' +
       '$k.SetValue(''Ms6Probe'',''x''); Write-Output SETVALUE-OK } catch { Write-Output (''failed: '' + $_.Exception.Message) }'
@@ -277,7 +277,7 @@ try {
     if ($caOut -notmatch 'SETVALUE-OK') {
       throw "MS6: standard user cannot set-value the Ca record: $caOut"
     }
-    Remove-ItemProperty 'HKLM:\SOFTWARE\sandbox-runtime\Ca' -Name Ms6Probe -ea SilentlyContinue
+    Remove-ItemProperty 'HKLM:\SOFTWARE\loft-sandbox\Ca' -Name Ms6Probe -ea SilentlyContinue
     Remove-Item $o7 -ea SilentlyContinue
     # revoke, not restore: grants are released by `acl revoke`
     # (restore releases deny stamps) — and assert the ALLOW ACE is
@@ -290,7 +290,7 @@ try {
     # ((I) in icacls) — that one is supposed to be there. The revoke
     # must remove the explicit grant ACE.
     $explicit = (icacls $probe6 | Out-String) -split "`n" |
-      Where-Object { $_ -match 'srt-sandbox' -and $_ -notmatch '\(I\)' }
+      Where-Object { $_ -match 'loft-sandbox' -and $_ -notmatch '\(I\)' }
     if ($explicit) {
       throw "MS6: explicit sandbox-user ACE still on $probe6 after revoke: $explicit"
     }

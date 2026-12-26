@@ -872,7 +872,7 @@ fn state_dir_from_base(base: Option<std::ffi::OsString>, var: &str) -> Result<Pa
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .ok_or_else(|| anyhow!("{var} not set or empty"))?;
-    let dir = base.join("sandbox-runtime");
+    let dir = base.join("loft-sandbox");
     if !dir.is_absolute() {
         bail!(
             "state-DB directory '{}' is not absolute \
@@ -2186,7 +2186,7 @@ mod tests {
         );
         assert_eq!(
             ok.unwrap(),
-            PathBuf::from(r"C:\Users\u\AppData\Local\sandbox-runtime")
+            PathBuf::from(r"C:\Users\u\AppData\Local\loft-sandbox")
         );
     }
 

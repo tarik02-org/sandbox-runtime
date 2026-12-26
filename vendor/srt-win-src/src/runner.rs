@@ -172,7 +172,7 @@ mod tests {
             argv: vec!["cmd.exe".into(), "/c".into(), "echo hi".into()],
             env_overlay: vec![("PATH".into(), r"C:\a;C:\b".into())],
             write_restricted_token: true,
-            capability_sids: vec!["S-1-0-1936880739-1-2-3-4".into()],
+            capability_sids: vec!["S-1-0-1819240052-1-2-3-4".into()],
         });
         let bytes = encode_cmd(&s).unwrap();
         assert_eq!(
@@ -185,7 +185,7 @@ mod tests {
                 assert_eq!(r.argv, ["cmd.exe", "/c", "echo hi"]);
                 assert_eq!(r.env_overlay.len(), 1);
                 assert!(r.write_restricted_token);
-                assert_eq!(r.capability_sids, ["S-1-0-1936880739-1-2-3-4"]);
+                assert_eq!(r.capability_sids, ["S-1-0-1819240052-1-2-3-4"]);
             }
             _ => panic!("wrong variant"),
         }

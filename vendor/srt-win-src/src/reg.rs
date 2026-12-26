@@ -48,9 +48,9 @@ use windows::Win32::System::Registry::{
 
 use crate::util::{OwnedSd, pcwstr, wstr};
 
-pub const BASE: &str = r"SOFTWARE\sandbox-runtime";
-pub const CRED_SUBKEY: &str = r"SOFTWARE\sandbox-runtime\Cred";
-pub const CA_SUBKEY: &str = r"SOFTWARE\sandbox-runtime\Ca";
+pub const BASE: &str = r"SOFTWARE\loft-sandbox";
+pub const CRED_SUBKEY: &str = r"SOFTWARE\loft-sandbox\Cred";
+pub const CA_SUBKEY: &str = r"SOFTWARE\loft-sandbox\Ca";
 
 /// RAII HKEY.
 pub struct Key(HKEY);

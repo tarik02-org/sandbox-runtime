@@ -1,6 +1,6 @@
 //! Write grants kept between sessions, for the write-restricted token.
 //! Each write root gets its own capability SID,
-//! `S-1-0-1936880739-<a>-<b>-<c>-<d>` (128 random bits; no account can
+//! `S-1-0-1819240052-<a>-<b>-<c>-<d>` (128 random bits; no account can
 //! hold it), and its ACEs ([`crate::acl::persistent_aces`]) allow
 //! writing only to a token with that SID among its restricting SIDs.
 //! A marker under `HKCU\Software\sandbox-runtime\PersistentGrants` lists
@@ -20,11 +20,11 @@ use crate::state_db::Locked;
 
 // ─── Capability SIDs ────────────────────────────────────────────────
 
-/// First sub-authority of every capability SID: ASCII `"srtc"`.
+/// First sub-authority of every capability SID: ASCII `"loft"`.
 const CAPABILITY_TAG: u32 = 0x7372_7463;
 
 /// What every capability SID starts with — see the module doc.
-pub const CAPABILITY_SID_PREFIX: &str = "S-1-0-1936880739-";
+pub const CAPABILITY_SID_PREFIX: &str = "S-1-0-1819240052-";
 
 /// The capability SID made of `random` (four little-endian `u32`s).
 pub fn capability_sid_from(random: [u8; 16]) -> String {
@@ -60,7 +60,7 @@ pub fn is_capability_sid(sid: &str) -> bool {
 
 // ─── Marker ─────────────────────────────────────────────────────────
 
-pub(crate) const MARKER_KEY: &str = r"Software\sandbox-runtime\PersistentGrants";
+pub(crate) const MARKER_KEY: &str = r"Software\loft-sandbox\PersistentGrants";
 const MARKER_ROOTS: &str = "Roots";
 const MARKER_EVER: &str = "EverEnabled";
 const MARKER_PENDING: &str = "Pending";
@@ -1658,7 +1658,7 @@ mod tests {
     #[test]
     fn the_denies_of_a_write_record_are_read_back() {
         const GROUP: &str = "S-1-5-21-1-2-3-1002";
-        const CAP: &str = "S-1-0-1936880739-1-2-3-4";
+        const CAP: &str = "S-1-0-1819240052-1-2-3-4";
         let want = acl::persistent_aces(&PersistentWant {
             group_sid: GROUP,
             real_user_sid: "S-1-5-21-1-2-3-1000",
@@ -1732,9 +1732,9 @@ mod tests {
             0xff, 0xff, 0xff, 0xff, // u32::MAX
             0, 0, 0, 0, // 0
         ]);
-        assert_eq!(sid, "S-1-0-1936880739-1-256-4294967295-0");
+        assert_eq!(sid, "S-1-0-1819240052-1-256-4294967295-0");
         assert!(sid.starts_with(CAPABILITY_SID_PREFIX));
-        assert_eq!(CAPABILITY_TAG.to_be_bytes(), *b"srtc");
+        assert_eq!(CAPABILITY_TAG.to_be_bytes(), *b"loft");
         assert!(is_capability_sid(&sid));
         let p = crate::sid::LocalPsid::from_string(&sid).unwrap();
         let b = p.as_bytes();
@@ -1763,19 +1763,19 @@ mod tests {
             "S-1-5-32-545",                      // BUILTIN\Users
             "S-1-5-21-1-2-3-1001",               // an account
             "S-1-15-3-1024-1-2-3-4-5-6-7-8",     // a package capability
-            "S-1-0-1936880739-1-2-3",            // three random parts
-            "S-1-0-1936880739-1-2-3-4-5",        // five
-            "S-1-0-1936880739-1-2-3-4294967296", // not a u32
-            "S-1-0-1936880739-01-2-3-4",         // not canonical
-            "S-1-0-1936880739-1-2-3-",           // empty part
+            "S-1-0-1819240052-1-2-3",            // three random parts
+            "S-1-0-1819240052-1-2-3-4-5",        // five
+            "S-1-0-1819240052-1-2-3-4294967296", // not a u32
+            "S-1-0-1819240052-01-2-3-4",         // not canonical
+            "S-1-0-1819240052-1-2-3-",           // empty part
             "S-1-0-1936880738-1-2-3-4",          // another tag
-            "S-1-5-1936880739-1-2-3-4",          // another authority
-            "s-1-0-1936880739-1-2-3-4",          // not canonical
+            "S-1-5-1819240052-1-2-3-4",          // another authority
+            "s-1-0-1819240052-1-2-3-4",          // not canonical
             "",
         ] {
             assert!(!is_capability_sid(not), "{not}");
         }
-        assert!(is_capability_sid("S-1-0-1936880739-1-2-3-4"));
+        assert!(is_capability_sid("S-1-0-1819240052-1-2-3-4"));
     }
 
     #[test]
