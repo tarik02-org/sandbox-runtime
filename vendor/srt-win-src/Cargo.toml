@@ -61,7 +61,7 @@ windows = { version = "0.62.2", features = [
 # compiles only the four-line `main.rs` shim — cross-target clippy
 # (stubbed CC/AR) is the ONLY local gate that compiles the
 # clap-derive structs.
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 
 [profile.release]
 opt-level = 2
